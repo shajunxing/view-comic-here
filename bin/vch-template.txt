@@ -15,6 +15,10 @@ You should have received a copy of the GNU General Public License along with thi
     <meta charset="utf-8">
     <title>%1$s</title>
     <style>
+        html {
+            filter: none;
+        }
+
         html,
         body {
             margin: 0;
@@ -91,8 +95,30 @@ You should have received a copy of the GNU General Public License along with thi
         }
 
         .img {
+            /* text-align: center;
+            direction: rtl; */
+            display: flex;
+            flex-direction: row-reverse;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .img figure {
+            box-sizing: border-box;
+            width: auto;
+            margin: 0;
             text-align: center;
-            direction: rtl;
+        }
+
+        .img img {
+            max-width: 100%%;
+            height: auto;
+        }
+
+        .img figcaption {
+            text-align: center;
+            position: relative;
+            top: -0.5em;
         }
 
         .misc a {
@@ -120,11 +146,14 @@ You should have received a copy of the GNU General Public License along with thi
         function update() {
             let oldY = getScrollY();
             let oldHeight = getScrollHeight();
-            for (let img of document.querySelectorAll(".dir img")) {
-                img.setAttribute("style", brightness_css);
-            }
-            for (let img of document.querySelectorAll(".img img")) {
-                img.setAttribute("style", maxwidth_css + brightness_css);
+            for (let sheet of document.styleSheets) {
+                for (let rule of sheet.cssRules) {
+                    if (rule.selectorText === "html") {
+                        rule.style.filter = brightness_css;
+                    } else if (rule.selectorText === ".img figure") {
+                        rule.style.width = maxwidth_css;
+                    }
+                }
             }
             window.scrollTo(0, getScrollHeight() * oldY / oldHeight);
         }
@@ -133,7 +162,7 @@ You should have received a copy of the GNU General Public License along with thi
             // 此处不能用模板字符串，因为该文档已经是模板了
             let value = e.target.value;
             localStorage.setItem("maxwidth", value);
-            maxwidth_css = value == "default" ? "" : "max-width:" + value + ";";
+            maxwidth_css = value === "default" ? "auto" : value;
             update();
             e.target.blur(); // 去掉键盘焦点
         }
@@ -141,7 +170,7 @@ You should have received a copy of the GNU General Public License along with thi
         function brightness_click(e) {
             let value = e.target.value;
             localStorage.setItem("brightness", value);
-            brightness_css = value == "default" ? "" : "filter:brightness(" + value + ");";
+            brightness_css = value == "default" ? "none" : "brightness(" + value + ")";
             update();
             e.target.blur(); // 去掉键盘焦点
         }
@@ -162,6 +191,17 @@ You should have received a copy of the GNU General Public License along with thi
                 }
             }
         })
+
+        function sort_dirs_by_ctime() {
+            // 文件夹按创建时间排序
+            let dirs = [...document.querySelectorAll(".dir a")];
+            dirs.sort((a, b) =>
+                Number(b.dataset.ctime) - Number(a.dataset.ctime)
+            );
+            for (let dir of dirs) {
+                dir.parentElement.appendChild(dir);
+            }            
+        }
     </script>
 </head>
 
@@ -170,15 +210,15 @@ You should have received a copy of the GNU General Public License along with thi
         <h1>
             %1$s
         </h1>
-        <p class="dir">
+        <div class="dir" style="position:relative;">
             %2$s
-        </p>
-        <p class="img">
+        </div>
+        <div class="img">
             %3$s
-        </p>
-        <p class="misc">
+        </div>
+        <div class="misc">
             %4$s
-        </p>
+        </div>
     </article>
     <!-- nav放在后面，因为默认文档后面的z-index高于前面的 -->
     <nav>
